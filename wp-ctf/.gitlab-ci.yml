@@ -1,0 +1,44 @@
+stages:
+  - deploy
+
+deploy:
+  stage: deploy
+  image:
+    name: cytopia/ansible:latest
+    entrypoint: [""]
+  tags:
+    - ansible
+  variables:
+    ANSIBLE_HOST_KEY_CHECKING: "false"
+    MYSQL_ROOT_PASSWORD: "rootpass123"
+    MYSQL_DATABASE: "wordpress"
+    MYSQL_USER: "wpuser"
+    MYSQL_PASSWORD: "wppass123"
+    WP_ADMIN_USER: "admin"
+    WP_ADMIN_PASSWORD: "supersecret123"
+    WP_ADMIN_EMAIL: "admin@example.com"
+  before_script:
+    - ansible --version
+    - apk add --no-cache openssh-client sshpass
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+  script:
+    - >
+      ansible-playbook -i ansible_inventory deploy.yml
+      -e "repo_host=$CI_SERVER_HOST"
+      -e "repo_path=$CI_PROJECT_PATH"
+      -e "deploy_branch=deploy"
+      -e "gitlab_token=$GITLAB_DEPLOY_TOKEN"
+      -e "uctf_password=$UCTF_PASSWORD"
+      -e "mysql_root_password=$MYSQL_ROOT_PASSWORD"
+      -e "mysql_database=$MYSQL_DATABASE"
+      -e "mysql_user=$MYSQL_USER"
+      -e "mysql_password=$MYSQL_PASSWORD"
+      -e "wp_admin_user=$WP_ADMIN_USER"
+      -e "wp_admin_password=$WP_ADMIN_PASSWORD"
+      -e "wp_admin_email=$WP_ADMIN_EMAIL"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "deploy"
+      when: on_success
+    - when: manual

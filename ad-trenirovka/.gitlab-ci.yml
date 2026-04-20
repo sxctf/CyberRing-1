@@ -1,0 +1,62 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  APP_IMAGE: "$CI_REGISTRY_IMAGE:app-$CI_COMMIT_REF_SLUG"
+  PAPERS_READ_IMAGE: "$CI_REGISTRY_IMAGE:papers-read-$CI_COMMIT_REF_SLUG"
+
+# --- Build: Project runner #3 (iaSHFpC9) with tags build, docker-socket ---
+build:
+  stage: build
+  image: docker:24
+  tags:
+    - build
+    - docker-socket
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build -t "$APP_IMAGE" .
+    - docker push "$APP_IMAGE"
+    - docker build -t "$PAPERS_READ_IMAGE" ./papers-read
+    - docker push "$PAPERS_READ_IMAGE"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "push"
+      when: on_success
+    - when: on_success
+
+# --- Deploy: requires runner with tag 'ansible', uses ansible_inventory ---
+deploy:
+  stage: deploy
+  image:
+    name: cytopia/ansible:latest
+    entrypoint: [""]
+  tags:
+    - ansible
+  variables:
+    ANSIBLE_HOST_KEY_CHECKING: "false"
+  before_script:
+    - ansible --version
+    - apk add --no-cache openssh-client sshpass
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+  script:
+    - >
+      ansible-playbook -i ansible_inventory deploy.yml
+      -e "app_image=$APP_IMAGE"
+      -e "papers_read_image=$PAPERS_READ_IMAGE"
+      -e "repo_host=$CI_SERVER_HOST"
+      -e "repo_path=$CI_PROJECT_PATH"
+      -e "deploy_branch=deploy"
+      -e "gitlab_token=$GITLAB_DEPLOY_TOKEN"
+      -e "uctf_password=$UCTF_PASSWORD"
+      -e "registry_user=$CI_REGISTRY_USER"
+      -e "registry_password=$CI_REGISTRY_PASSWORD"
+      -e "registry_url=$CI_REGISTRY"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "deploy"
+      when: on_success
+    - when: manual

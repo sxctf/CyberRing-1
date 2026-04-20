@@ -1,0 +1,49 @@
+{% extends "base.html" %} {% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-5">
+    <div class="card p-4">
+      <h2 class="text-center text-success mb-4">New Researcher</h2>
+      <div id="alert" class="alert alert-danger d-none"></div>
+      <form id="regForm">
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <input type="text" class="form-control" name="username" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input
+            type="password"
+            class="form-control"
+            name="password"
+            required
+          />
+        </div>
+        <button type="submit" class="btn btn-success w-100">Register</button>
+      </form>
+      <div class="mt-3 text-center">
+        <a href="/login" class="text-muted small">Already have access? Login</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  document.getElementById("regForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target));
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const j = await res.json();
+    if (res.ok) {
+      window.location.href = "/login";
+    } else {
+      const alert = document.getElementById("alert");
+      alert.textContent = j.error || "Registration failed";
+      alert.classList.remove("d-none");
+    }
+  });
+</script>
+{% endblock %}

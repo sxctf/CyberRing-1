@@ -1,0 +1,116 @@
+---
+- name: Deploy wp-ctf
+  hosts: team_servers
+  gather_facts: true
+  vars:
+    service_name: wp-ctf
+    deploy_dir: /home/uctf/services/{{ service_name }}
+  tasks:
+    - name: Compute per-host WordPress URL variables
+      ansible.builtin.set_fact:
+        wp_host_port: "{{ wp_host_port | default('8081') }}"
+        wp_site_url: "{{ wp_site_url | default('http://' ~ (wp_site_fqdn | default(ansible_host)) ~ ':' ~ (wp_host_port | default('8081'))) }}"
+
+    - name: Ensure deploy directory exists and is owned by uctf
+      ansible.builtin.file:
+        path: "{{ deploy_dir }}"
+        state: directory
+        owner: uctf
+        group: uctf
+        mode: "0755"
+      become: true
+
+    - name: Ensure git is installed
+      ansible.builtin.package:
+        name: git
+        state: present
+      become: true
+
+    - name: Sync deploy branch source code as uctf
+      ansible.builtin.shell: |
+        if [ ! -d "{{ deploy_dir }}/src/.git" ]; then
+          # If `src` exists but isn't a git checkout (e.g. leftover files from a previous deploy),
+          # `git clone` will fail because the destination isn't empty.
+          rm -rf "{{ deploy_dir }}/src"
+          git clone --branch "{{ deploy_branch | default('deploy') }}" \
+            "https://oauth2:{{ gitlab_token }}@{{ repo_host }}/{{ repo_path }}.git" \
+            "{{ deploy_dir }}/src"
+        else
+          cd "{{ deploy_dir }}/src"
+          git fetch origin
+          git checkout "{{ deploy_branch | default('deploy') }}"
+          git reset --hard "origin/{{ deploy_branch | default('deploy') }}"
+        fi
+      become: true
+      become_user: uctf
+      environment:
+        HOME: /home/uctf
+      args:
+        executable: /bin/bash
+      no_log: true
+
+    - name: Ensure uctf is in docker group
+      ansible.builtin.user:
+        name: uctf
+        groups: docker
+        append: true
+      become: true
+
+    - name: Deploy docker-compose.yml from repository
+      ansible.builtin.copy:
+        src: "{{ deploy_dir }}/src/docker-compose.yml"
+        dest: "{{ deploy_dir }}/docker-compose.yml"
+        owner: uctf
+        group: uctf
+        mode: "0644"
+        remote_src: true  
+      become: true
+
+    - name: Deploy environment file
+      ansible.builtin.template:
+        src: wp.env.j2
+        dest: "{{ deploy_dir }}/.env"
+        owner: uctf
+        group: uctf
+        mode: "0600"
+      become: true
+
+    - name: Copy runtime files
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "{{ deploy_dir }}/{{ item }}"
+        owner: uctf
+        group: uctf
+        mode: "0644"
+      loop:
+        - mod.php
+        - patch-pluggable.sh
+        - custom-registration.php
+        - dynamic-url.php
+      become: true
+
+    - name: Set executable bit for patch script
+      ansible.builtin.file:
+        path: "{{ deploy_dir }}/patch-pluggable.sh"
+        mode: "0755"
+      become: true
+
+    - name: Full reset - remove all containers and volumes
+      ansible.builtin.shell: |
+        cd "{{ deploy_dir }}" && docker compose down -v --remove-orphans
+      become: true
+      become_user: uctf
+      environment:
+        HOME: /home/uctf
+      args:
+        executable: /bin/bash
+
+    - name: Pull and start containers as uctf
+      ansible.builtin.shell: |
+        cd "{{ deploy_dir }}" && docker compose pull && docker compose up -d --remove-orphans
+      become: true
+      become_user: uctf
+      environment:
+        HOME: /home/uctf
+      args:
+        executable: /bin/bash

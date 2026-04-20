@@ -1,0 +1,33 @@
+services:
+  app:
+    image: {{ app_image }}
+    user: "{{ uctf_uid }}"
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - DATABASE_URL=sqlite:////app/instance/app.db
+      - SECRET_KEY=ctf-secret-key-change-me
+      - MEDIA_STORAGE=/data/media
+    volumes:
+      - "{{ deploy_dir }}/data/media:/data/media"
+      - "{{ deploy_dir }}/instance:/app/instance"
+    depends_on:
+      - papers-read
+    networks:
+      - internal
+
+  papers-read:
+    image: {{ papers_read_image }}
+    user: "{{ uctf_uid }}"
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL_READONLY=sqlite:////app/instance/app.db
+    volumes:
+      - "{{ deploy_dir }}/instance:/app/instance:ro"
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge

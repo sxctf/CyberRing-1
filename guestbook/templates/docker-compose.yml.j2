@@ -1,0 +1,8 @@
+services:
+  guestbook:
+    image: {{ docker_image }}
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - "{{ deploy_dir }}/data:/opt/data"

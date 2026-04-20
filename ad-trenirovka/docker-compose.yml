@@ -1,0 +1,29 @@
+services:
+  app:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - DATABASE_URL=sqlite:////app/instance/app.db
+      - SECRET_KEY=ctf-secret-key-change-me
+      - MEDIA_STORAGE=/data/media
+    volumes:
+      - ./data/media:/data/media
+      - ./instance:/app/instance
+    depends_on:
+      - papers-read
+    networks:
+      - internal # обязательно
+
+  papers-read:
+    build: ./papers-read
+    environment:
+      - DATABASE_URL_READONLY=sqlite:////app/instance/app.db
+    volumes:
+      - ./instance:/app/instance:ro
+    networks:
+      - internal # обязательно
+
+networks:
+  internal:
+    driver: bridge

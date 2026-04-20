@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ResearchHub</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        background-color: #0d1117;
+        color: #e6edf3;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+      .navbar {
+        border-bottom: 1px solid #30363d;
+        background-color: #010409 !important;
+      }
+      .card {
+        background-color: #0d1117;
+        border: 1px solid #30363d;
+      }
+      .form-control,
+      .form-select {
+        background-color: #010409;
+        border: 1px solid #30363d;
+        color: #e6edf3;
+      }
+      .form-control:focus {
+        background-color: #0d1117;
+        color: #e6edf3;
+        border-color: #1f6feb;
+        box-shadow: 0 0 0 0.25rem rgba(31, 111, 235, 0.25);
+      }
+      a {
+        color: #58a6ff;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .btn-success {
+        background-color: #238636;
+        border-color: #238636;
+      }
+      .btn-success:hover {
+        background-color: #2ea043;
+        border-color: #2ea043;
+      }
+      pre {
+        background: #161b22;
+        padding: 1rem;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+      <div class="container">
+        <a class="navbar-brand text-success fw-bold" href="/">ResearchHub</a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNav"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="/my-papers">My Papers</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="/labs">Labs</a>
+            </li>
+          </ul>
+          <ul class="navbar-nav ms-auto" id="auth-nav"></ul>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">{% block content %}{% endblock %}</div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      function renderNav(user) {
+        const nav = document.getElementById("auth-nav");
+        if (user) {
+          nav.innerHTML = `
+        <li class="nav-item"><a class="nav-link" href="/my-papers">My Papers</a></li>
+        <li class="nav-item"><a class="nav-link" href="/u/${user.username}">${user.username}</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" onclick="doLogout()">Logout</a></li>
+      `;
+        } else {
+          nav.innerHTML = `
+        <li class="nav-item"><a class="nav-link" href="/login">Login</a></li>
+        <li class="nav-item"><a class="nav-link btn btn-sm btn-outline-success ms-2" href="/register">Register</a></li>
+      `;
+        }
+      }
+
+      async function checkAuth() {
+        try {
+          const cached = sessionStorage.getItem("whoami_cache");
+          const cachedAt = Number(
+            sessionStorage.getItem("whoami_cache_ts") || 0,
+          );
+          if (cached && Date.now() - cachedAt < 60000) {
+            const user = JSON.parse(cached);
+            window.currentUser = user;
+            renderNav(user);
+            return;
+          }
+
+          const res = await fetch("/api/auth/whoami", { cache: "no-store" });
+          if (res.ok) {
+            const user = await res.json();
+            window.currentUser = user;
+            sessionStorage.setItem("whoami_cache", JSON.stringify(user));
+            sessionStorage.setItem("whoami_cache_ts", String(Date.now()));
+            renderNav(user);
+          } else {
+            sessionStorage.removeItem("whoami_cache");
+            sessionStorage.removeItem("whoami_cache_ts");
+            renderNav(null);
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      async function doLogout() {
+        await fetch("/api/auth/logout", { method: "POST" });
+        sessionStorage.removeItem("whoami_cache");
+        sessionStorage.removeItem("whoami_cache_ts");
+        window.location.href = "/login";
+      }
+
+      document.addEventListener("DOMContentLoaded", checkAuth);
+    </script>
+
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

@@ -1,0 +1,25 @@
+[all:vars]
+ansible_user=uctf
+ansible_ssh_pass={{ uctf_password }}
+ansible_become_pass={{ uctf_password }}
+ansible_ssh_common_args='-o StrictHostKeyChecking=no'
+ansible_python_interpreter=/usr/bin/python3
+
+[uctf_team_vms]
+team-1 ansible_host=10.62.1.10 hostname=team-1.ctflab.local wp_site_fqdn=team-1.ctflab.local wp_host_port=8081
+team-2 ansible_host=10.62.2.10 hostname=team-2.ctflab.local wp_site_fqdn=team-2.ctflab.local wp_host_port=8081
+team-3 ansible_host=10.62.3.10 hostname=team-3.ctflab.local wp_site_fqdn=team-3.ctflab.local wp_host_port=8081
+team-4 ansible_host=10.62.4.10 hostname=team-4.ctflab.local wp_site_fqdn=team-4.ctflab.local wp_host_port=8081
+team-5 ansible_host=10.62.5.10 hostname=team-5.ctflab.local wp_site_fqdn=team-5.ctflab.local wp_host_port=8081
+team-6 ansible_host=10.62.6.10 hostname=team-6.ctflab.local wp_site_fqdn=team-6.ctflab.local wp_host_port=8081
+team-7 ansible_host=10.62.7.10 hostname=team-7.ctflab.local wp_site_fqdn=team-7.ctflab.local wp_host_port=8081
+team-8 ansible_host=10.62.8.10 hostname=team-8.ctflab.local wp_site_fqdn=team-8.ctflab.local wp_host_port=8081
+team-9 ansible_host=10.62.9.10 hostname=team-9.ctflab.local wp_site_fqdn=team-9.ctflab.local wp_host_port=8081
+team-10 ansible_host=10.62.10.10 hostname=team-10.ctflab.local wp_site_fqdn=team-10.ctflab.local wp_host_port=8081
+team-11 ansible_host=10.62.11.10 hostname=team-11.ctflab.local wp_site_fqdn=team-11.ctflab.local wp_host_port=8081
+team-12 ansible_host=10.62.12.10 hostname=team-12.ctflab.local wp_site_fqdn=team-12.ctflab.local wp_host_port=8081
+team-13 ansible_host=10.62.13.10 hostname=team-13.ctflab.local wp_site_fqdn=team-13.ctflab.local wp_host_port=8081
+team-14 ansible_host=10.62.14.10 hostname=team-14.ctflab.local wp_site_fqdn=team-14.ctflab.local wp_host_port=8081
+
+[team_servers:children]
+uctf_team_vms

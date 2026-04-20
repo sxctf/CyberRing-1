@@ -1,0 +1,86 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:latest
+    ports:
+      - "${WP_HOST_PORT}:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
+      WORDPRESS_DB_USER: ${MYSQL_USER}
+      WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - wordpress_data:/var/www/html
+    depends_on:
+      - db
+
+  wp-init:
+    image: wordpress:cli
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
+      WORDPRESS_DB_USER: ${MYSQL_USER}
+      WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD}
+      WP_ADMIN_USER: ${WP_ADMIN_USER}
+      WP_ADMIN_PASSWORD: ${WP_ADMIN_PASSWORD}
+      WP_ADMIN_EMAIL: ${WP_ADMIN_EMAIL}
+      WP_HOST_PORT: ${WP_HOST_PORT}
+      WP_SITE_URL: ${WP_SITE_URL}
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./mod.php:/tmp/mod.php
+      - ./patch-pluggable.sh:/tmp/patch-pluggable.sh
+      - ./custom-registration.php:/tmp/custom-registration.php
+    user: root
+    command: >
+      bash -c "
+        sleep 30 &&
+        if wp core is-installed --allow-root 2>/dev/null; then
+          wp option update home $$WP_SITE_URL --allow-root &&
+          wp option update siteurl $$WP_SITE_URL --allow-root &&
+          echo 'WordPress already installed, skipping setup'
+          exit 0
+        fi &&
+        wp core install --url=$$WP_SITE_URL --title=CTF --admin_user=$$WP_ADMIN_USER --admin_password=$$WP_ADMIN_PASSWORD --admin_email=$$WP_ADMIN_EMAIL --allow-root &&
+        wp option update users_can_register 1 --allow-root &&
+        wp option update default_role author --allow-root &&
+        wp option update comment_moderation 0 --allow-root &&
+        wp option update comment_whitelist 0 --allow-root &&
+        wp option update comment_previously_approved 0 --allow-root &&
+        mkdir -p /var/www/html/wp-content/plugins/custom-registration &&
+        cp /tmp/custom-registration.php /var/www/html/wp-content/plugins/custom-registration/custom-registration.php &&
+        chown -R www-data:www-data /var/www/html/wp-content/plugins/custom-registration &&
+        wp plugin activate custom-registration --allow-root &&
+        echo 'Creating registration page...' &&
+        if ! wp post list --post_type=page --name=register --field=ID --allow-root 2>/dev/null | grep -q '[0-9]'; then
+          wp post create --post_title='Register' --post_content='[custom_register]' --post_status=publish --post_type=page --comment_status=closed --allow-root
+        else
+          echo 'Register page already exists'
+        fi &&
+        if ! wp post list --post_type=page --name=login --field=ID --allow-root 2>/dev/null | grep -q '[0-9]'; then
+          wp post create --post_title='Login' --post_content='[custom_login]' --post_status=publish --post_type=page --comment_status=closed --allow-root
+        else
+          echo 'Login page already exists'
+        fi &&
+        mkdir -p /var/www/html/wp-content/mu-plugins &&
+        cp /tmp/mod.php /var/www/html/wp-content/mu-plugins/mod.php &&
+        chown -R www-data:www-data /var/www/html/wp-content/mu-plugins &&
+        bash /tmp/patch-pluggable.sh &&
+        echo 'WordPress setup completed'
+      "
+    depends_on:
+      - db
+      - wordpress
+
+volumes:
+  db_data:
+  wordpress_data:

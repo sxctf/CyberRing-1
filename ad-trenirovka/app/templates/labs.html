@@ -1,0 +1,92 @@
+{% extends "base.html" %} {% block content %}
+<div class="row">
+  <div class="col-md-8">
+    <h2 class="text-success mb-4">My Labs</h2>
+    <div id="labs-list" class="row g-3">
+      <div class="col-12 text-center text-muted">Loading...</div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h4 class="text-white mb-3">Create New Lab</h4>
+      <form id="createLabForm">
+        <div class="mb-2">
+          <input
+            class="form-control"
+            name="name"
+            placeholder="Lab name"
+            required
+          />
+        </div>
+        <div class="mb-2">
+          <textarea
+            class="form-control"
+            name="description"
+            rows="3"
+            placeholder="Description (optional)"
+          ></textarea>
+        </div>
+        <button class="btn btn-success w-100">Create Lab</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  async function loadLabs() {
+    const res = await fetch("/api/labs");
+    if (!res.ok) {
+      document.getElementById("labs-list").innerHTML =
+        '<div class="col-12 text-danger">Failed to load labs</div>';
+      return;
+    }
+    const labs = await res.json();
+    const container = document.getElementById("labs-list");
+    if (labs.length === 0) {
+      container.innerHTML =
+        '<div class="col-12 text-muted">No labs found. Create one!</div>';
+      return;
+    }
+    container.innerHTML = labs
+      .map(
+        (lab) => `
+      <div class="col-12">
+        <a href="/labs-ui/${lab.labId}" class="card p-3 text-decoration-none hover-shadow">
+          <div class="d-flex justify-content-between">
+            <h5 class="mb-1 text-white">${lab.name}</h5>
+            <span class="badge ${lab.has_image ? "bg-success" : "bg-secondary"}">
+              ${lab.has_image ? "has image" : "no image"}
+            </span>
+          </div>
+          <small class="text-secondary">ID: ${lab.labId} • Updated: ${new Date(lab.updated_at).toLocaleString()}</small>
+          <p class="mt-2 text-light small">${lab.description || ""}</p>
+        </a>
+      </div>
+    `,
+      )
+      .join("");
+  }
+
+  document
+    .getElementById("createLabForm")
+    .addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      const res = await fetch("/api/labs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (res.ok) {
+        e.target.reset();
+        loadLabs();
+      } else {
+        const err = await res.json();
+        alert("Error: " + (err.error || "unknown"));
+      }
+    });
+
+  loadLabs();
+</script>
+{% endblock %}

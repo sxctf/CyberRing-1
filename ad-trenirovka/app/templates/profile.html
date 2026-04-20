@@ -1,0 +1,111 @@
+{% extends "base.html" %} {% block content %}
+<div class="row">
+  <div class="col-md-4">
+    <div class="card p-4 text-center">
+      <div class="mb-3">
+        <div class="display-1 text-success">👤</div>
+      </div>
+      <h3 id="display-name" class="text-white">...</h3>
+      <p id="username" class="text-secondary font-monospace">@{{ username }}</p>
+      <p id="bio" class="text-light mt-3" style="white-space: pre-wrap">...</p>
+
+      <button
+        id="editBtn"
+        class="btn btn-outline-secondary btn-sm mt-3 d-none"
+        onclick="toggleEdit()"
+      >
+        Edit Profile
+      </button>
+
+      <form id="editForm" class="d-none mt-3 text-start">
+        <div class="mb-2">
+          <label class="small text-muted">Display Name</label>
+          <input
+            class="form-control form-control-sm"
+            name="display_name"
+            id="input-display-name"
+          />
+        </div>
+        <div class="mb-2">
+          <label class="small text-muted">Bio</label>
+          <textarea
+            class="form-control form-control-sm"
+            name="bio"
+            id="input-bio"
+            rows="3"
+          ></textarea>
+        </div>
+        <button class="btn btn-success btn-sm w-100">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <h4 class="text-success mb-3">Public Papers</h4>
+    <div id="papers-list" class="list-group">
+      <div class="text-muted">Loading...</div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  const targetUser = "{{ username }}";
+
+  async function loadProfile() {
+    const pRes = await fetch(`/api/users/${targetUser}`);
+    const user = await pRes.json();
+
+    document.getElementById("display-name").textContent = user.display_name;
+    document.getElementById("bio").textContent = user.bio;
+
+    document.getElementById("input-display-name").value = user.display_name;
+    document.getElementById("input-bio").value = user.bio;
+
+    if (window.currentUser && window.currentUser.username === targetUser) {
+      document.getElementById("editBtn").classList.remove("d-none");
+    }
+
+    const nRes = await fetch(`/api/users/${targetUser}/papers`);
+    const papers = await nRes.json();
+    const container = document.getElementById("papers-list");
+
+    if (papers.length === 0) {
+      container.innerHTML =
+        '<div class="text-muted">No public papers found.</div>';
+    } else {
+      container.innerHTML = papers
+        .map(
+          (p) => `
+      <a href="/papers/${p.paperId}" class="list-group-item list-group-item-action bg-dark text-light border-secondary">
+        <div class="d-flex w-100 justify-content-between">
+          <h5 class="mb-1 text-success">${p.title}</h5>
+          <small class="text-muted">${new Date(p.updated_at).toLocaleDateString()}</small>
+        </div>
+      </a>
+    `,
+        )
+        .join("");
+    }
+  }
+
+  function toggleEdit() {
+    document.getElementById("editForm").classList.toggle("d-none");
+  }
+
+  document.getElementById("editForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target));
+    const res = await fetch("/api/me", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    if (res.ok) {
+      toggleEdit();
+      loadProfile();
+    }
+  });
+
+  setTimeout(loadProfile, 300);
+</script>
+{% endblock %}

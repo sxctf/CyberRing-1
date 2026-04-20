@@ -1,0 +1,48 @@
+{% extends "base.html" %} {% block content %}
+<div class="container mt-4">
+  <a href="/my-papers" class="text-muted mb-3 d-inline-block"
+    >&larr; Back to My Papers</a
+  >
+  <div id="paper-container" class="card p-5">
+    <div class="text-center text-muted">Loading paper...</div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  async function loadPaper() {
+    const id = {{ paper_id }};
+    const queryString = window.location.search;
+    const res = await fetch(`/api/papers/${id}${queryString}`);
+    const container = document.getElementById('paper-container');
+
+    if (res.ok) {
+      const paper = await res.json();
+      container.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start border-bottom border-secondary pb-3 mb-4">
+          <div>
+            <h1 class="text-success mb-2">${paper.title || 'Untitled'}</h1>
+            <div class="text-secondary small">
+              Author: <span class="text-white">${paper.author}</span> |
+              Visibility: <span class="badge ${paper.visibility === 'private' ? 'bg-danger' : 'bg-success'}">${paper.visibility}</span>
+            </div>
+          </div>
+          <div class="text-end text-muted small font-monospace">
+            Paper ID: ${paper.paperId}<br>
+            Last updated: ${new Date(paper.updated_at).toLocaleDateString()}
+          </div>
+        </div>
+        <div class="paper-content text-white" style="white-space: pre-wrap;">${paper.content}</div>
+      `;
+    } else {
+      const err = await res.json().catch(()=>({}));
+      container.innerHTML = `
+        <div class="text-center py-5">
+          <h2 class="text-danger mb-3">Access Denied</h2>
+          <p class="text-secondary">${err.error || 'You do not have permission to view this paper.'}</p>
+        </div>
+      `;
+    }
+  }
+  loadPaper();
+</script>
+{% endblock %}

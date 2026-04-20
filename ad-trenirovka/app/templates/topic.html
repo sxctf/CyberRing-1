@@ -1,0 +1,79 @@
+{% extends "base.html" %} {% block content %}
+<div class="mb-3">
+  <a href="/forum" class="text-muted"
+    ><span class="arrow">⬅</span> Back to Forum</a
+  >
+</div>
+
+<div id="topic-header" class="mb-4">
+  <h1 class="text-success display-6">Loading...</h1>
+</div>
+
+<div id="posts-list" class="mb-5"></div>
+
+<div class="card p-4">
+  <h5 class="mb-3">Reply</h5>
+  <form id="replyForm">
+    <div class="mb-3">
+      <textarea
+        class="form-control"
+        name="content"
+        rows="3"
+        required
+      ></textarea>
+    </div>
+    <button class="btn btn-success">Post Reply</button>
+  </form>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  const topicId = Number("{{ topic_id }}");
+
+  async function loadTopic() {
+    const res = await fetch(`/api/forum/topics/${topicId}`);
+    const data = await res.json();
+
+    document.getElementById("topic-header").innerHTML = `
+    <h1 class="text-success display-6">${data.title}</h1>
+    <div class="text-secondary">Started by ${data.author} • ${new Date(data.created_at).toLocaleString()}</div>
+  `;
+
+    const container = document.getElementById("posts-list");
+    if (data.posts.length === 0) {
+      container.innerHTML = '<div class="text-muted">No replies yet.</div>';
+    } else {
+      container.innerHTML = data.posts
+        .map(
+          (p) => `
+      <div class="card mb-3 bg-dark border-secondary">
+        <div class="card-header border-secondary d-flex justify-content-between">
+          <strong>${p.author}</strong>
+          <small class="text-muted">${new Date(p.created_at).toLocaleString()}</small>
+        </div>
+        <div class="card-body">
+          <p class="card-text text-light" style="white-space: pre-wrap;">${p.content}</p>
+        </div>
+      </div>
+    `,
+        )
+        .join("");
+    }
+  }
+
+  document.getElementById("replyForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target));
+    const res = await fetch(`/api/forum/topics/${topicId}/posts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    if (res.ok) {
+      e.target.reset();
+      loadTopic();
+    } else alert("Failed to post reply");
+  });
+
+  loadTopic();
+</script>
+{% endblock %}

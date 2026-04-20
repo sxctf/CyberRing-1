@@ -1,0 +1,35 @@
+.form_element{
+    display: flex;
+    flex-direction: column;
+}
+
+.form_container{
+    width: 550px;
+}
+
+body{
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-direction: column;
+}
+
+.gb_table {
+    table-layout: auto;
+    width: 1100px;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: row;
+    width: 100%;
+}
+
+.private_note{
+    color: green;
+}
+
+.message{
+}

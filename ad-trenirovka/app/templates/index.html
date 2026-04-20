@@ -1,0 +1,26 @@
+{% extends "base.html" %} {% block content %}
+<div class="text-center py-5">
+  <h1 class="display-1 fw-bold text-success mb-3">ResearchHub</h1>
+  <p class="lead text-secondary mb-5">
+    A platform for researchers to securely store scientific papers, manage lab
+    profiles, and collaborate on breakthrough discoveries.
+  </p>
+
+  <div class="d-flex justify-content-center gap-3">
+    <a href="/register" class="btn btn-success btn-lg px-5 fw-bold"
+      >Join a Lab</a
+    >
+    <a href="/my-papers" class="btn btn-outline-light btn-lg px-5"
+      >Browse Papers</a
+    >
+  </div>
+
+  <div class="mt-5 text-secondary small">
+    <p>System Status: <span class="text-success">Operational</span></p>
+    <p>
+      Modules:
+      <span class="text-danger">CTF Mode – vulnerabilities active</span>
+    </p>
+  </div>
+</div>
+{% endblock %}
